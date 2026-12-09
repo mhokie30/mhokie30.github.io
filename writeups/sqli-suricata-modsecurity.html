@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detecting and Blocking SQL Injection with Suricata and ModSecurity</title>
+<meta name="claude:search" content="A security lab write-up on detecting and blocking SQL injection and XSS. It covers a segmented lab network behind a pfSense firewall, five attacks against DVWA, custom Suricata IDS rules, and a ModSecurity web application firewall with the OWASP Core Rule Set. Includes a network diagram, results tables and lessons learned, like a technical blog post or incident report.">
+<meta name="description" content="Five SQL injection and XSS attacks against a lab web server, detected by custom Suricata rules and blocked by ModSecurity with the OWASP Core Rule Set.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="../">Miller Hoeksema</a>
+  <nav><a href="../#writeups">Write-ups</a><a href="https://github.com/mhokie30">GitHub</a></nav>
+</header>
+
+<section class="band" style="padding-bottom:20px">
+  <article>
+    <h1>Detecting and Blocking SQL Injection with Suricata and ModSecurity</h1>
+    <p class="meta" style="margin-top:14px">Team project for a web security course · I built and tested the lab</p>
+    <div class="verdict">
+      <ul>
+        <li>I built a small segmented network, attacked a deliberately vulnerable web app with five SQL injection and XSS techniques, and set up layered defenses against them.</li>
+        <li><strong>Suricata</strong> (IDS) detected all five attacks using custom rules I wrote. <strong>ModSecurity</strong> with the OWASP Core Rule Set (WAF) blocked all five with HTTP 403.</li>
+        <li>Even sqlmap, the automated injection tool, reported the target as protected by a WAF/IPS and pulled nothing out.</li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#lab">The lab</a><a href="#attacks">The five attacks</a><a href="#detect">Detecting it</a><a href="#block">Blocking it</a><a href="#results">Results</a><a href="#problems">Problems I fixed</a><a href="#fix">The real fix</a><a href="#takeaway">Takeaway</a>
+</nav>
+
+<main class="band" style="padding-top:8px">
+<article>
+
+<h2 id="lab">The lab</h2>
+<p>This was a team project for a web security course (three of us; I built and tested the lab). Everything ran in an isolated Proxmox lab:</p>
+<ul>
+  <li><strong>Firewall:</strong> pfSense, splitting the network into WAN, LAN and DMZ zones</li>
+  <li><strong>Attacker:</strong> Kali Linux on the WAN side</li>
+  <li><strong>Target:</strong> an Ubuntu LAMP server in the DMZ running DVWA (Damn Vulnerable Web Application), reachable only through a port forward on the firewall</li>
+  <li><strong>Detection:</strong> Suricata sniffing the web server's network interface</li>
+  <li><strong>Blocking:</strong> ModSecurity inside Apache, running the OWASP Core Rule Set in blocking mode</li>
+</ul>
+
+<figure class="diagram" aria-label="Network diagram: attacker on the WAN, through the pfSense firewall's port forward, to the web server in the DMZ running ModSecurity and watched by Suricata">
+  <svg class="wide" viewBox="0 0 760 240" aria-hidden="true">
+    <text class="z" x="10" y="50">WAN</text>
+    <rect class="bx" x="10" y="60" width="190" height="120" rx="8"/>
+    <text class="t" x="28" y="108">Attacker</text>
+    <text class="s" x="28" y="130">Kali Linux</text>
+    <line class="ln" x1="200" y1="120" x2="276" y2="120"/><polygon class="hl" points="285,120 273,113 273,127"/>
+    <text class="s" x="242" y="108" text-anchor="middle" style="fill:currentColor">HTTP</text>
+    <text class="z" x="285" y="50">Edge</text>
+    <rect class="bx" x="285" y="60" width="190" height="120" rx="8"/>
+    <text class="t" x="303" y="100">Firewall</text>
+    <text class="s" x="303" y="122">pfSense</text>
+    <text class="s" x="303" y="142">WAN, LAN and DMZ</text>
+    <line class="ln" x1="475" y1="120" x2="551" y2="120"/><polygon class="hl" points="560,120 548,113 548,127"/>
+    <text class="s" x="517" y="100" text-anchor="middle" style="fill:currentColor">Port</text>
+    <text class="s" x="517" y="114" text-anchor="middle" style="fill:currentColor">forward</text>
+    <text class="z" x="560" y="30">DMZ</text>
+    <rect class="bx" x="560" y="40" width="190" height="180" rx="8"/>
+    <text class="t" x="578" y="70">Web server</text>
+    <text class="s" x="578" y="91">Ubuntu, Apache, DVWA</text>
+    <rect class="hl" x="575" y="108" width="160" height="38" rx="6"/>
+    <text class="hlt" x="655" y="132" text-anchor="middle">WAF: ModSecurity</text>
+    <rect class="hl" x="575" y="158" width="160" height="38" rx="6"/>
+    <text class="hlt" x="655" y="182" text-anchor="middle">IDS: Suricata</text>
+  </svg>
+  <svg class="tall" viewBox="0 0 340 520" aria-hidden="true">
+    <text class="z" x="20" y="22">WAN</text>
+    <rect class="bx" x="20" y="30" width="300" height="90" rx="8"/>
+    <text class="t" x="40" y="68">Attacker</text>
+    <text class="s" x="40" y="90">Kali Linux</text>
+    <line class="ln" x1="170" y1="120" x2="170" y2="166"/><polygon class="hl" points="170,175 163,163 177,163"/>
+    <text class="s" x="184" y="152" style="fill:currentColor">HTTP</text>
+    <text class="z" x="20" y="168">Edge</text>
+    <rect class="bx" x="20" y="176" width="300" height="96" rx="8"/>
+    <text class="t" x="40" y="210">Firewall</text>
+    <text class="s" x="40" y="232">pfSense</text>
+    <text class="s" x="40" y="252">WAN, LAN and DMZ</text>
+    <line class="ln" x1="170" y1="272" x2="170" y2="320"/><polygon class="hl" points="170,329 163,317 177,317"/>
+    <text class="s" x="184" y="304" style="fill:currentColor">Port forward</text>
+    <text class="z" x="20" y="321">DMZ</text>
+    <rect class="bx" x="20" y="329" width="300" height="180" rx="8"/>
+    <text class="t" x="40" y="362">Web server</text>
+    <text class="s" x="40" y="384">Ubuntu, Apache, DVWA</text>
+    <rect class="hl" x="40" y="400" width="260" height="40" rx="6"/>
+    <text class="hlt" x="170" y="425" text-anchor="middle">WAF: ModSecurity</text>
+    <rect class="hl" x="40" y="452" width="260" height="40" rx="6"/>
+    <text class="hlt" x="170" y="477" text-anchor="middle">IDS: Suricata</text>
+  </svg>
+  <p>Simplified lab layout. Real addresses are left out.</p>
+</figure>
+
+<p>The firewall only sees IPs and ports, so it lets web traffic through by design. The point of the project was to show what has to sit behind it to catch attacks hidden inside normal-looking HTTP requests.</p>
+
+<h2 id="attacks">The five attacks</h2>
+<table class="stack">
+  <thead><tr><th>#</th><th>Attack</th><th>Example payload</th><th>What it tries to do</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Authentication bypass</td><td><code>1' OR '1'='1' -- </code></td><td>Make the WHERE clause always true so every user row comes back</td></tr>
+    <tr><td>2</td><td>UNION extraction</td><td><code>' UNION SELECT user, password FROM users -- </code></td><td>Bolt a second query on and dump usernames and password hashes</td></tr>
+    <tr><td>3</td><td>Blind boolean</td><td><code>1' AND 1=1 -- </code> vs <code>1' AND 1=2 -- </code></td><td>Prove control of the query from true/false page changes, even with no visible output</td></tr>
+    <tr><td>4</td><td>Reflected XSS</td><td><code>&lt;script&gt;alert('xss')&lt;/script&gt;</code></td><td>Run script in the victim's browser</td></tr>
+    <tr><td>5</td><td>Automated (sqlmap)</td><td><code>sqlmap ... --batch --dump</code></td><td>Throw hundreds of injection tests and dump the database</td></tr>
+  </tbody>
+</table>
+<p>With the defenses off and DVWA on its Low security level, all five work. That baseline is what makes the defended results meaningful.</p>
+
+<h2 id="detect">Detecting it: Suricata</h2>
+<p>I wrote four custom Suricata rules so each technique shows up as a clear, named alert instead of being buried in the ET Open ruleset:</p>
+<table class="stack">
+  <thead><tr><th>SID</th><th>Alert message in the log</th><th>Catches</th></tr></thead>
+  <tbody>
+    <tr><td>1000001</td><td>SQLi UNION</td><td>UNION-based injection</td></tr>
+    <tr><td>1000002</td><td>(OR 1=1 rule)</td><td><code>OR 1=1</code> bypass</td></tr>
+    <tr><td>1000003</td><td>Blind Boolean detected!</td><td>Blind boolean injection</td></tr>
+    <tr><td>1000004</td><td>XSS Script tag DETECTED!</td><td>Reflected XSS</td></tr>
+  </tbody>
+</table>
+<p>Each rule is a simple content match on the HTTP request. This is the shape of the UNION rule:</p>
+<pre><button class="copy" type="button">Copy</button><code id="rule">alert http any any -&gt; any any (msg:"SQLi UNION"; flow:to_server;
+  content:"UNION"; nocase; http_uri; content:"SELECT"; nocase; http_uri;
+  sid:1000001; rev:1;)</code></pre>
+<p>It fires when the requested URL contains both UNION and SELECT, in any letter case, on traffic headed to the server. The other three follow the same pattern with their own keywords.</p>
+<p>sqlmap set off a burst of alerts across several rules at once, which is what an automated scan looks like from the defender's side.</p>
+
+<h2 id="block">Blocking it: ModSecurity and the OWASP CRS</h2>
+<p>The Core Rule Set scores each request. The SQL injection rules (942100, 942190, 942270, 942360) each add to an anomaly score, and once it crosses the threshold, rule 949110 blocks the request with a 403. The ModSecurity audit log shows exactly which rules matched on each attack.</p>
+
+<h2 id="results">Results</h2>
+<table class="stack">
+  <thead><tr><th>Attack</th><th>Suricata</th><th>ModSecurity</th></tr></thead>
+  <tbody>
+    <tr><td>Auth bypass</td><td>Alerted</td><td class="ok">Blocked (403)</td></tr>
+    <tr><td>UNION extraction</td><td>Alerted</td><td class="ok">Blocked (403)</td></tr>
+    <tr><td>Blind boolean</td><td>Alerted</td><td class="ok">Blocked (403)</td></tr>
+    <tr><td>Reflected XSS</td><td>Alerted</td><td class="ok">Blocked (403)</td></tr>
+    <tr><td>sqlmap</td><td>Burst of alerts</td><td class="ok">Blocked; sqlmap reported a WAF/IPS</td></tr>
+  </tbody>
+</table>
+<p>No data left the database once the defenses were on.</p>
+
+<h2 id="problems">Problems I hit and fixed</h2>
+<ul>
+  <li><strong>Suricata was watching the wrong interface.</strong> It defaulted to <code>eth0</code>, but the server's interface was <code>ens18</code>, so it saw nothing at first.</li>
+  <li><strong>"Enabled" isn't "blocking."</strong> The ModSecurity module was loaded before the CRS was actually included. I checked that the module was loaded, <code>SecRuleEngine</code> was set to <code>On</code>, and the CRS was included before trusting any result.</li>
+  <li><strong>Custom rules match literally.</strong> My <code>OR 1=1</code> rule needed the literal <code>=1</code> in the request, which changed which payload I tested with.</li>
+  <li><strong>Two config issues found during setup:</strong> an HTTP-to-HTTPS redirect was leaking the server's internal IP in its response header, and an unneeded Telnet port forward was open on the firewall. I removed both.</li>
+</ul>
+
+<h2 id="fix">What would actually fix this</h2>
+<p>A WAF can be bypassed with new or encoded payloads, so it's a safety net, not the fix.</p>
+<ol>
+  <li><strong>Parameterized queries (prepared statements).</strong> The query structure goes to the database first and user input is sent separately as plain data, so <code>' OR '1'='1</code> is just a string to search for. This is what DVWA's "Impossible" level does.</li>
+  <li><strong>Input validation and a least-privilege database account.</strong> Allow only expected input, and give the app's database user access to only what it needs, so anything that slips through can't reach tables like credentials.</li>
+  <li><strong>Output encoding</strong> to stop XSS, with the WAF and IDS kept on as monitoring layers.</li>
+</ol>
+
+<h2 id="takeaway">What I took away</h2>
+<p>Detection and blocking are two different jobs. Suricata only watches, ModSecurity is what stops the request, and you want both. The firewall couldn't help here at all because it never looks inside the request. Most of the real work was verifying each layer instead of assuming it worked.</p>
+
+<p class="skills"><strong>Skills shown:</strong> network segmentation (pfSense), IDS rule writing (Suricata), WAF tuning (ModSecurity, OWASP CRS), web attack techniques (SQLi, XSS, sqlmap), Linux and Apache troubleshooting, incident reporting.</p>
+
+<a class="back" href="../#writeups">← All write-ups</a>
+</article>
+</main>
+
+<footer class="band foot">
+  <div class="wrap"><span>Miller Hoeksema</span><a href="https://github.com/mhokie30">github.com/mhokie30</a></div>
+</footer>
+<script>{
+  const b=document.querySelector('.copy'),c=document.getElementById('rule');
+  if(b&&c)b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(c.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1800)});
+}</script>
+</body>
+</html>

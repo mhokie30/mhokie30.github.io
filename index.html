@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miller Hoeksema · Security write-ups</title>
+<meta name="claude:search" content="A personal portfolio site of cybersecurity lab write-ups by a university cybersecurity student. The home page introduces the student and lists write-ups, starting with a project that detected and blocked SQL injection using Suricata and ModSecurity. Black and white design with a mint panel showing an attack being stopped by layered defenses. Similar to a GitHub Pages portfolio or a security blog.">
+<meta name="description" content="Write-ups of hands-on security labs by Miller Hoeksema, cybersecurity student at Illinois State University.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="name" href="./">Miller Hoeksema</a>
+  <nav><a href="#writeups">Write-ups</a><a href="#about">About</a><a href="https://github.com/mhokie30">GitHub</a></nav>
+</header>
+
+<section class="hero">
+  <div class="words">
+    <h1>Security labs, built, attacked and written up.</h1>
+    <p class="lede">I'm a cybersecurity student at Illinois State University, graduating in May 2027. These are hands-on labs I've built and tested, with what worked, what broke and what I'd fix.</p>
+    <ul class="tags" aria-label="Topics"><li>Intrusion detection</li><li>Web application firewalls</li><li>Network segmentation</li><li>Linux</li></ul>
+  </div>
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 520 370" role="img">
+      <rect class="hl" x="20" y="8" width="300" height="38" rx="19"/>
+      <text class="hlt" x="40" y="32">Request: 1' OR '1'='1' --</text>
+      <line class="ln" x1="60" y1="46" x2="60" y2="251"/>
+      <line class="ln" x1="60" y1="251" x2="60" y2="327" stroke-dasharray="4 6" opacity=".45"/>
+      <circle class="hl" cx="60" cy="99" r="7"/>
+      <circle class="hl" cx="60" cy="175" r="7"/>
+      <rect class="hl pulse" x="40" y="244" width="40" height="14" rx="3"/>
+      <circle cx="60" cy="327" r="7" fill="none" stroke="currentColor" stroke-width="2" opacity=".45"/>
+      <rect class="bx" x="100" y="70" width="400" height="58" rx="8"/>
+      <text class="t" x="120" y="95">Firewall</text>
+      <text class="s" x="120" y="115">Sees IP and port only, so it lets the request through.</text>
+      <rect class="bx" x="100" y="146" width="400" height="58" rx="8"/>
+      <text class="t" x="120" y="171">Suricata IDS</text>
+      <text class="s" x="120" y="191">Matches my custom rule and raises an alert.</text>
+      <rect class="bx" x="100" y="222" width="400" height="58" rx="8"/>
+      <text class="t" x="120" y="247">ModSecurity WAF</text>
+      <text class="s" x="120" y="267">The OWASP Core Rule Set scores it and returns 403.</text>
+      <rect class="bx" x="100" y="298" width="400" height="58" rx="8" opacity=".55"/>
+      <text class="t" x="120" y="323" opacity=".55">Database</text>
+      <text class="s" x="120" y="343" opacity=".75">Never reached.</text>
+    </svg>
+  </div>
+</section>
+
+<main class="band" id="writeups">
+  <div class="wrap">
+    <h2 style="margin-top:0">Write-ups</h2>
+    <div class="list">
+      <a class="item" href="writeups/sqli-suricata-modsecurity.html">
+        <div>
+          <h3>Detecting and Blocking SQL Injection with Suricata and ModSecurity</h3>
+          <p>A segmented lab network behind pfSense, five SQL injection and XSS attacks against DVWA, custom Suricata rules that caught all five, and a ModSecurity WAF that blocked all five, including sqlmap.</p>
+          <ul class="tags"><li>Suricata</li><li>ModSecurity</li><li>OWASP CRS</li><li>pfSense</li><li>SQL injection</li></ul>
+        </div>
+        <span class="go">Read it →</span>
+      </a>
+    </div>
+  </div>
+</main>
+
+<section class="band" id="about" style="padding-top:0">
+  <div class="wrap">
+    <h2>About</h2>
+    <p>I'm working toward a BS in Cybersecurity at Illinois State University (May 2027). Each write-up covers the lab setup, the attacks, how they were detected and blocked, the problems I hit, and what would actually fix the weakness.</p>
+    <p class="note">Every lab here ran in an isolated class environment. Real addresses and classmates' names are left out.</p>
+  </div>
+</section>
+
+<footer class="band foot">
+  <div class="wrap"><span>Miller Hoeksema</span><a href="https://github.com/mhokie30">github.com/mhokie30</a></div>
+</footer>
+</body>
+</html>
