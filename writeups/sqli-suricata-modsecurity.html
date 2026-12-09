@@ -11,6 +11,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../style.css">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>
+.shot{margin:18px 0 22px}
+.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#111}
+.shot figcaption{color:var(--muted);font-size:14px;margin-top:8px}
+</style>
 </head>
 <body>
 <header class="top">
@@ -121,7 +126,7 @@
   <thead><tr><th>SID</th><th>Alert message in the log</th><th>Catches</th></tr></thead>
   <tbody>
     <tr><td>1000001</td><td>SQLi UNION</td><td>UNION-based injection</td></tr>
-    <tr><td>1000002</td><td>(OR 1=1 rule)</td><td><code>OR 1=1</code> bypass</td></tr>
+    <tr><td>1000002</td><td>LOCAL SQLi OR 1=1 detected!!</td><td><code>OR 1=1</code> bypass</td></tr>
     <tr><td>1000003</td><td>Blind Boolean detected!</td><td>Blind boolean injection</td></tr>
     <tr><td>1000004</td><td>XSS Script tag DETECTED!</td><td>Reflected XSS</td></tr>
   </tbody>
@@ -132,9 +137,21 @@
   sid:1000001; rev:1;)</code></pre>
 <p>It fires when the requested URL contains both UNION and SELECT, in any letter case, on traffic headed to the server. The other three follow the same pattern with their own keywords.</p>
 <p>sqlmap set off a burst of alerts across several rules at once, which is what an automated scan looks like from the defender's side.</p>
+<figure class="shot">
+  <a href="../assets/img/sqli/02-suricata-custom-alerts.png"><img src="../assets/img/sqli/02-suricata-custom-alerts.png" width="1148" height="102" loading="lazy" alt="Suricata fast.log showing five alerts from the custom rules: LOCAL SQLi OR 1=1 detected (SID 1000002), SQLi UNION (SID 1000001), two Blind Boolean detected alerts (SID 1000003) and XSS Script tag DETECTED (SID 1000004)"></a>
+  <figcaption>Suricata's alert log with one alert from each custom rule. The lab addresses at the end of each line are cropped off.</figcaption>
+</figure>
 
 <h2 id="block">Blocking it: ModSecurity and the OWASP CRS</h2>
 <p>The Core Rule Set scores each request. The SQL injection rules (942100, 942190, 942270, 942360) each add to an anomaly score, and once it crosses the threshold, rule 949110 blocks the request with a 403. The ModSecurity audit log shows exactly which rules matched on each attack.</p>
+<figure class="shot">
+  <a href="../assets/img/sqli/01-union-attack-blocked-403.png"><img src="../assets/img/sqli/01-union-attack-blocked-403.png" width="1428" height="527" loading="lazy" alt="Terminal on Kali running curl with the payload id=1 UNION SELECT user,password FROM users against DVWA. The server answers HTTP/1.1 403 Forbidden. Lab IP addresses are covered with gray boxes."></a>
+  <figcaption>The UNION attack from the Kali box gets a 403 Forbidden back instead of usernames and password hashes. Lab addresses are boxed out.</figcaption>
+</figure>
+<figure class="shot">
+  <a href="../assets/img/sqli/03-modsecurity-crs-rules-block.png"><img src="../assets/img/sqli/03-modsecurity-crs-rules-block.png" width="1452" height="344" loading="lazy" alt="ModSecurity audit log entries for the UNION request: CRS rules 942190, 942270 and 942360 match the UNION SELECT payload, then rule 949110 denies access with code 403 because the inbound anomaly score reached 23"></a>
+  <figcaption>The audit log for that same request. Rules 942190, 942270 and 942360 each match the payload, and rule 949110 blocks it once the anomaly score hits 23.</figcaption>
+</figure>
 
 <h2 id="results">Results</h2>
 <table class="stack">
@@ -148,6 +165,10 @@
   </tbody>
 </table>
 <p>No data left the database once the defenses were on.</p>
+<figure class="shot">
+  <a href="../assets/img/sqli/04-sqlmap-waf-detected.png"><img src="../assets/img/sqli/04-sqlmap-waf-detected.png" width="1405" height="445" loading="lazy" alt="sqlmap run against the DVWA SQL injection page. Its log says the web server responded with HTTP error code 403, checks whether the target is protected by a WAF/IPS, and warns that the id parameter might not be injectable. The lab IP address in the command is covered with a gray box."></a>
+  <figcaption>sqlmap gets 403s from the start, checks for a WAF/IPS, and decides the parameter might not be injectable. The lab address is boxed out.</figcaption>
+</figure>
 
 <h2 id="problems">Problems I hit and fixed</h2>
 <ul>
