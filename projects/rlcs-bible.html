@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RLCS Bible: a stats and grading site for Rocket League esports</title>
+<meta name="claude:search" content="A portfolio page about an in-progress side project: a stats and grading site for Rocket League esports built on a replay parser and Python models. Readers skim a summary box, a numbered data pipeline, a small model comparison table and lessons. Black and white technical write-up style, like an engineering blog post or project case study.">
+<meta name="description" content="An in-progress side project by Miller Hoeksema: a neutral stats site for Rocket League Championship Series esports, built on a custom replay parser, tens of thousands of decoded replays, and models that grade players.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="../">Miller Hoeksema</a>
+  <nav><a href="../#writeups">Write-ups</a><a href="../projects.html" aria-current="page">Projects &amp; research</a><a href="../experience.html">Experience</a><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a><a href="https://github.com/mhokie30">GitHub</a></nav>
+</header>
+
+<section class="band" style="padding-bottom:20px">
+  <article>
+    <p class="kicker">Side project · In progress</p>
+    <h1>RLCS Bible: a stats and grading site for Rocket League esports</h1>
+    <p class="meta" style="margin-top:14px">Personal project, started 2026 · Python, Rust, scikit-learn, data pipelines, web</p>
+    <div class="verdict">
+      <ul>
+        <li>The RLCS Bible is a <strong>neutral stats site</strong> for the Rocket League Championship Series (RLCS), the game's pro esports league. It grades pro players, and community players who opt in, with player cards, match pages, head-to-head comparisons and season awards.</li>
+        <li>Behind it is a <strong>data pipeline</strong>: replay files pulled through a public replay site's API, a custom replay parser, about <strong>38,600 decoded matches</strong> (growing toward about 238,000), and Python models that turn raw positions into grades.</li>
+        <li>The part I'm proudest of is the testing. Some ideas made the models better, and some sounded good but turned out to be noise, so I dropped them.</li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#pipeline">The pipeline</a><a href="#models">The models</a><a href="#dropped">What I dropped</a><a href="#status">Where it stands</a><a href="#lessons">Lessons</a>
+</nav>
+
+<main class="band" style="padding-top:8px">
+<article>
+
+<h2 id="pipeline">The data pipeline</h2>
+<p>A Rocket League replay file records every car and the ball through a whole match. Box-score stats like goals and saves don't say much about how someone actually played, so the site works from the replays themselves.</p>
+<ol>
+  <li><strong>Collect:</strong> pull replay files and match IDs for each RLCS season from ballchasing.com, a community replay site, through its API.</li>
+  <li><strong>Decode:</strong> a replay parser written in Rust, built on the open-source boxcars library, turns each binary replay into JSON with positions, touches, boost and events.</li>
+  <li><strong>Store:</strong> decoded matches are grouped by season and event, and named by their replay ID so nothing is downloaded or counted twice. That's about 38,600 matches so far across RLCS seasons and ranked-play samples, with the library growing toward about 238,000.</li>
+  <li><strong>Model:</strong> Python and scikit-learn turn those tracks into per-player stats and grades.</li>
+  <li><strong>Publish:</strong> a build step writes the site's pages from the results.</li>
+</ol>
+<p>The parser has known gaps, such as demolition events with no attacker recorded and boost read a moment after a pickup. I keep a written list of them, plus a list of replays that failed to decode and need to be pulled again, rather than letting bad rows slip into the grades.</p>
+
+<h2 id="models">The models</h2>
+<ul>
+  <li><strong>Expected goals (xG):</strong> the chance that a shot scores, based on where it was taken and how. It's the base for judging finishing and chance creation.</li>
+  <li><strong>xG with defender tracking:</strong> a second version adds where the defenders were at the moment of the shot. It predicts single shots much better than the first version:</li>
+</ul>
+<table class="stack">
+  <thead><tr><th>Measure</th><th>Basic xG</th><th>xG with tracking</th></tr></thead>
+  <tbody>
+    <tr><td>Log loss (lower is better)</td><td>0.397</td><td class="ok">0.337</td></tr>
+    <tr><td>AUC (higher is better)</td><td>0.85</td><td class="ok">0.90</td></tr>
+  </tbody>
+</table>
+<p>But it didn't grade players or teams any better, so the grades still use the basic version. The tracking version is shown on match pages instead, as "chances given the defence."</p>
+
+<h2 id="dropped">What I tested and dropped</h2>
+<p><strong>Fault attribution</strong> tried to blame a specific player for every goal their team gave up. It was built and tested, but a player's blame score in one set of games didn't predict their score in the next set. A number that doesn't repeat is mostly noise, so it isn't on the site.</p>
+
+<h2 id="status">Where it stands</h2>
+<ul>
+  <li><strong>Working:</strong> the decoded match library, the xG models, player grades and the first version of the site.</li>
+  <li><strong>In design:</strong> a redesign with a 3D arena on the home page, and grades shown as books on a shelf.</li>
+  <li><strong>Next:</strong> a positioning grade (where players stand, not only what they do with the ball), and an "adaptability" view of how each player does with and without each teammate.</li>
+  <li><strong>Spin-off:</strong> the replay work grew into <a href="speedcoach.html">SpeedCoach</a>, a desktop coaching app.</li>
+</ul>
+
+<h2 id="lessons">Lessons</h2>
+<ul>
+  <li><strong>Better at one thing isn't better at everything.</strong> The tracking model predicts shots better but didn't improve grades, so each model is judged on the job it's used for.</li>
+  <li><strong>Check that a stat repeats before you trust it.</strong> That's what caught fault attribution.</li>
+  <li><strong>Write down the data's flaws.</strong> A known-issues list is what keeps a big dataset honest.</li>
+</ul>
+
+<p class="note">I set the goals, make the design and modelling decisions, and check the results. Much of the code is written with an AI coding assistant (Claude Code) working under my direction.</p>
+
+<p class="skills"><strong>Skills shown:</strong> data pipelines, working with REST APIs, parsing binary file formats, Python and scikit-learn, model evaluation (log loss, AUC, repeatability), data quality tracking, web publishing.</p>
+
+<a class="back" href="../projects.html">← All projects &amp; research</a>
+</article>
+</main>
+
+<footer class="band foot">
+  <div class="wrap"><span>Miller Hoeksema</span><span><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a> · <a href="https://github.com/mhokie30">GitHub</a></span></div>
+</footer>
+</body>
+</html>

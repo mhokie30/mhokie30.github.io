@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Miller Hoeksema · Projects &amp; research</title>
-<meta name="description" content="Team security projects and research paper reviews by Miller Hoeksema: post-quantum lattice cryptography, AI and phishing, IoT network hardening, and a GRC program.">
+<meta name="description" content="Team security projects, research paper reviews and side projects by Miller Hoeksema: post-quantum lattice cryptography, AI and phishing, IoT network hardening, a GRC program, and data and modelling projects in progress.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
 <section class="band pagehead">
   <div class="wrap">
     <h1>Projects &amp; research</h1>
-    <p class="lede">Team projects where I owned a piece of the work, and research papers my groups chose, read and presented. Each one says what my part was.</p>
+    <p class="lede">Team projects where I owned a piece of the work, research papers my groups chose, read and presented, and side projects I'm building now. Each one says what my part was.</p>
   </div>
 </section>
 
@@ -64,6 +64,40 @@
             <h3>Astrophage Inc.: building a GRC program for a satellite security consultancy</h3>
             <p>A governance, risk and compliance capstone for a fictional company with defense contracts. I designed the governance structure, aligned it to NIST CSF 2.0, and wrote the control-to-requirement crosswalk.</p>
             <ul class="tags"><li>GRC</li><li>NIST CSF 2.0</li><li>NIST 800-171</li><li>CIS Controls</li><li>Compliance</li></ul>
+          </div>
+          <span class="go">Read it →</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="group" id="side-projects">
+      <h2>Side projects in progress</h2>
+      <p class="note">Things I'm building on my own time, mostly data and modelling work. Each page says where the project stands today.</p>
+      <div class="list">
+        <a class="item" href="projects/speedcoach.html">
+          <div>
+            <p class="kicker">In progress</p>
+            <h3>SpeedCoach: a desktop coaching app for Rocket League</h3>
+            <p>A Windows app built with Rust, Tauri and React that imports match replays, checks its stats against an outside source, and shows where a pro would have been standing. The API key lives in Windows Credential Manager, with a test proving it never reaches the logs.</p>
+            <ul class="tags"><li>Rust</li><li>Tauri</li><li>React</li><li>SQLite</li><li>Testing</li><li>Secrets handling</li></ul>
+          </div>
+          <span class="go">Read it →</span>
+        </a>
+        <a class="item" href="projects/rlcs-bible.html">
+          <div>
+            <p class="kicker">In progress</p>
+            <h3>RLCS Bible: a stats and grading site for Rocket League esports</h3>
+            <p>A data pipeline from replay files to player grades: a custom replay parser, about 38,600 decoded matches (growing toward 238,000), and Python models, including one idea I tested and dropped because it turned out to be noise.</p>
+            <ul class="tags"><li>Python</li><li>scikit-learn</li><li>Data pipelines</li><li>APIs</li><li>Model evaluation</li></ul>
+          </div>
+          <span class="go">Read it →</span>
+        </a>
+        <a class="item" href="projects/gridiron-edge.html">
+          <div>
+            <p class="kicker">In progress</p>
+            <h3>Gridiron Edge: an NFL prediction model, tested honestly</h3>
+            <p>Projects each game from team strength, quarterback play and weather, scored with simulated picks only. It matches the market's line closely but doesn't beat it, and one wind effect is still being tested.</p>
+            <ul class="tags"><li>Python</li><li>DuckDB</li><li>Statistics</li><li>Weather data</li><li>Automation</li></ul>
           </div>
           <span class="go">Read it →</span>
         </a>

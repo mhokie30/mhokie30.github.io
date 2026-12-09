@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpeedCoach: a desktop coaching app for Rocket League</title>
+<meta name="claude:search" content="A portfolio page about an in-progress desktop coaching app for Rocket League built with Rust, Tauri and React. Readers skim a summary box, a tech stack table, how its stats were checked, how API keys are protected, and current status. Black and white technical write-up style, like a project case study.">
+<meta name="description" content="An in-progress side project by Miller Hoeksema: a Windows desktop app built with Tauri, Rust and React that imports Rocket League replays, checks its stats against an outside source, and coaches positioning from pro data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="../">Miller Hoeksema</a>
+  <nav><a href="../#writeups">Write-ups</a><a href="../projects.html" aria-current="page">Projects &amp; research</a><a href="../experience.html">Experience</a><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a><a href="https://github.com/mhokie30">GitHub</a></nav>
+</header>
+
+<section class="band" style="padding-bottom:20px">
+  <article>
+    <p class="kicker">Side project · In progress</p>
+    <h1>SpeedCoach: a desktop coaching app for Rocket League</h1>
+    <p class="meta" style="margin-top:14px">Personal project, started December 2026 · Rust, Tauri, React, TypeScript, SQLite, testing</p>
+    <div class="verdict">
+      <ul>
+        <li>SpeedCoach is a <strong>Windows desktop app</strong> that imports a player's Rocket League replays and the latest pro matches, then shows what happened: match reports, a 2D and 3D replay viewer, rotation mistakes, and where a pro would have been standing.</li>
+        <li>It's built in <strong>small, tested steps</strong>. Each step ends with its checks passing, and its stats are compared against an outside source before anything is built on them.</li>
+        <li>It handles an <strong>API key and other people's data</strong>, so the key is stored in Windows Credential Manager, and a test proves it never shows up in the logs.</li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#does">What it does</a><a href="#built">How it's built</a><a href="#validate">Checking the stats</a><a href="#security">Keys and data</a><a href="#coach">Coaching</a><a href="#status">Where it stands</a>
+</nav>
+
+<main class="band" style="padding-top:8px">
+<article>
+
+<h2 id="does">What it does</h2>
+<ul>
+  <li><strong>Import:</strong> drag replay files onto the window, import a whole folder, or let it watch the game's replay folder and pick up new matches on its own.</li>
+  <li><strong>Pro matches:</strong> pull the newest RLCS matches from a public replay site, skipping anything already imported.</li>
+  <li><strong>Match report:</strong> a scoreboard, a goal timeline, heatmaps, and clickable player cards.</li>
+  <li><strong>Replay viewer:</strong> a top-down 2D pitch and a 3D view, with play, pause, speed and a timeline of goals, demos and flagged moments.</li>
+  <li><strong>Rotation:</strong> each player's role (1st, 2nd or 3rd man) at every moment, and flags for mistakes like double commits and last-man overcommits.</li>
+</ul>
+
+<h2 id="built">How it's built</h2>
+<table class="stack">
+  <thead><tr><th>Part</th><th>Choice</th></tr></thead>
+  <tbody>
+    <tr><td>App shell</td><td>Tauri 2: a Rust backend with a web front end, packaged as a Windows installer</td></tr>
+    <tr><td>Front end</td><td>React, TypeScript and Vite</td></tr>
+    <tr><td>Replay parsing</td><td>subtr-actor (Rust), sampled at 30 frames per second for the ball and every car</td></tr>
+    <tr><td>Database</td><td>SQLite with numbered migrations and foreign keys enforced</td></tr>
+    <tr><td>Imports</td><td>Run on a background worker; each file is hashed so the same match is never imported twice, and a corrupt file is logged instead of crashing the app</td></tr>
+    <tr><td>Checks</td><td>TypeScript type checks, ESLint, Vitest, cargo test, clippy and rustfmt, all in one command</td></tr>
+  </tbody>
+</table>
+<p>The work was planned in phases. Phase 1 alone had 16 steps, from setting up the repository to a scale test and an installer, and each step had to pass its own checks before the next one started.</p>
+
+<h2 id="validate">Checking the stats against an outside source</h2>
+<p>Before building anything on top of the numbers, I compared SpeedCoach's stats with ballchasing.com's on a set of 20 replays, half pro and half my own. The bar: goals, assists, saves and shots must match exactly, and continuous stats must land within 2%.</p>
+<p>Where the numbers differed, I wrote down why instead of forcing a match:</p>
+<ul>
+  <li><strong>Boost:</strong> SpeedCoach reads about 9% lower, because it tracks the tank draining in real time, while the other source uses the game server's occasional updates.</li>
+  <li><strong>Boost pads:</strong> SpeedCoach counts 5 to 10% more pickups, because it includes pickups right after a goal.</li>
+</ul>
+
+<h2 id="security">Keys and data</h2>
+<ul>
+  <li>The replay site's <strong>API key</strong> is saved in Windows Credential Manager, never in a file, and never sent to the front end after it's saved. A test scans the logs to prove the key never appears there.</li>
+  <li>The repository's ignore list keeps keys, environment files, replay files and test data out of version control from the first commit.</li>
+  <li>Downloads <strong>respect the API's rate limits</strong>: responses are cached, known matches are never downloaded again, and a "too many requests" answer makes it back off and wait. These are tested against a mock server.</li>
+  <li>Pro match history comes from public datasets. The rank-comparison model trains only on recent games, and older replays are kept for historical stats, because the game and its ranks have changed a lot.</li>
+</ul>
+
+<h2 id="coach">Coaching from pro data</h2>
+<ul>
+  <li><strong>"How pros play" research:</strong> a guide built from 5,570 RLCS games. The clearest finding so far is that the winning team spent more time goal-side of the ball in 85% of games.</li>
+  <li><strong>Pro ghost:</strong> in any 3v3 replay, you can pick a player and see where RLCS pros stood in the same situation. Adding teammates' positions, boost and facing brought pros 9% closer to the model's spot on games it had never seen.</li>
+  <li><strong>Labelling mode:</strong> I can mark moments by hand ("this is a double commit") and compare them with what the detectors flagged, to tune the definitions.</li>
+</ul>
+
+<h2 id="status">Where it stands</h2>
+<ul>
+  <li><strong>Done:</strong> Phases 1 to 3 (importing, stats, the replay viewer, rotation analysis and playstyle metrics). The current build is installer version 0.1.8.</li>
+  <li><strong>In progress:</strong> a design pass, player cards, and Phase 4 (rank comparison and shareable stat cards).</li>
+  <li><strong>Later:</strong> connecting it with the <a href="rlcs-bible.html">RLCS Bible</a> stats site.</li>
+</ul>
+
+<p class="note">I set the goals, write the stat definitions, test the app and decide what ships. Much of the code is written with an AI coding assistant (Claude Code) working under my direction.</p>
+
+<p class="skills"><strong>Skills shown:</strong> desktop app development (Rust, Tauri, React, TypeScript), SQLite schema design, automated testing, validating data against an outside source, secrets handling, API rate limiting, data analysis.</p>
+
+<a class="back" href="../projects.html">← All projects &amp; research</a>
+</article>
+</main>
+
+<footer class="band foot">
+  <div class="wrap"><span>Miller Hoeksema</span><span><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a> · <a href="https://github.com/mhokie30">GitHub</a></span></div>
+</footer>
+</body>
+</html>

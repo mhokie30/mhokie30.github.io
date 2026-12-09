@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gridiron Edge: an NFL prediction model, tested honestly</title>
+<meta name="claude:search" content="A portfolio page about an in-progress NFL prediction model tested with simulated picks only. Readers skim a summary box, the data sources, the model result, a wind-versus-total table with confidence ranges, and lessons about honest testing. Black and white technical write-up style, like a data science case study.">
+<meta name="description" content="An in-progress side project by Miller Hoeksema: an NFL stats and prediction model built from public play-by-play and weather data, tested against held-out seasons with simulated picks only, no real money.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="../">Miller Hoeksema</a>
+  <nav><a href="../#writeups">Write-ups</a><a href="../projects.html" aria-current="page">Projects &amp; research</a><a href="../experience.html">Experience</a><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a><a href="https://github.com/mhokie30">GitHub</a></nav>
+</header>
+
+<section class="band" style="padding-bottom:20px">
+  <article>
+    <p class="kicker">Side project · In progress</p>
+    <h1>Gridiron Edge: an NFL prediction model, tested honestly</h1>
+    <p class="meta" style="margin-top:14px">Personal project, started 2026 · Python, pandas, DuckDB, scikit-learn, weather data, scheduled jobs</p>
+    <div class="verdict">
+      <ul>
+        <li>Gridiron Edge is an <strong>NFL stats and prediction model</strong>. It projects each game's point spread and total from team strength, quarterback play and weather, then checks those numbers against the market's own lines.</li>
+        <li>Picks are <strong>simulated only</strong>: a paper "book" tracks fake units against real published lines, so the model can be scored week by week. No real money is involved.</li>
+        <li>The honest result so far: the model lands within about <strong>a quarter of a point</strong> of the closing line on seasons it never saw, but it doesn't beat it. One weather idea shows a real effect and is still being tested.</li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#data">The data</a><a href="#model">The model</a><a href="#weather">The weather test</a><a href="#app">The app</a><a href="#status">Where it stands</a><a href="#lessons">Lessons</a>
+</nav>
+
+<main class="band" style="padding-top:8px">
+<article>
+
+<h2 id="data">The data</h2>
+<ul>
+  <li><strong>Games and lines:</strong> every NFL game from 1999 to 2026 from nflverse, an open-source football data project, with scores, closing spreads and totals, rest days, roof type and surface.</li>
+  <li><strong>Play-by-play:</strong> nflverse play data rolled up into per-team and per-quarterback game stats.</li>
+  <li><strong>Weather:</strong> actual game-time weather (ERA5 reanalysis) and the 1 to 3 day forecasts for every outdoor game, matched to each of 67 stadiums by latitude, longitude and altitude.</li>
+  <li><strong>Storage:</strong> a DuckDB database built by a script, so the whole dataset can be rebuilt from scratch with one command.</li>
+</ul>
+
+<h2 id="model">The model</h2>
+<p>The baseline combines three things: an Elo rating for team strength, rolling expected points added (EPA) for recent form, and a quarterback rating. From those it projects the spread and the total for each game.</p>
+<p>I tested it on 2024 to 2026, seasons it wasn't built on. It came within about 0.25 points of the closing spread on average, which means it agrees closely with the market, but it doesn't beat the market. That's a real finding, not a failure: the closing line is very hard to beat, and the next test is whether the model's number is worth more earlier in the week, before the line moves.</p>
+
+<h2 id="weather">The weather test</h2>
+<p>The first idea tested was simple: do windy outdoor games score less than the market expects? Here's how often games finished under the closing total, by wind speed, for outdoor games from 2006 to 2025:</p>
+<table class="stack">
+  <thead><tr><th>Wind (mph)</th><th>Games</th><th>Under the total</th><th>95% range</th></tr></thead>
+  <tbody>
+    <tr><td>0–9</td><td>2,374</td><td>48.0%</td><td>46.0–50.0%</td></tr>
+    <tr><td>10–14</td><td>857</td><td>54.8%</td><td>51.5–58.2%</td></tr>
+    <tr><td>15–19</td><td>343</td><td>57.1%</td><td>51.9–62.4%</td></tr>
+    <tr><td>20+</td><td>116</td><td>54.3%</td><td>45.2–63.4%</td></tr>
+  </tbody>
+</table>
+<p>It looked promising, but I listed what could be fooling me before trusting it:</p>
+<ul>
+  <li><strong>Look-ahead bias:</strong> that table uses the wind measured during the game, which nobody knows in advance. So I re-ran it with the forecast from 1 to 3 days before kickoff. Forecast 10+ mph games went under 55.4% of the time across 157 games from 2024 to 2026 that the test had never touched.</li>
+  <li><strong>Uncertainty:</strong> several of the 95% ranges still dip below 52.4%, the hit rate needed just to break even against typical pricing.</li>
+  <li><strong>Testing many things at once:</strong> with four wind buckets, one can look good by luck.</li>
+</ul>
+<p>So the verdict is "real direction, not proven." The rule now runs as a simulated strategy for the rest of the 2026 season.</p>
+
+<h2 id="app">The app</h2>
+<ul>
+  <li><strong>This week:</strong> each game with the model's number next to the market's, plus the weather.</li>
+  <li><strong>Simulated book:</strong> my own picks and a few rule-based bots, such as a weather specialist, each track fake units, so strategies can be compared on the same games.</li>
+  <li><strong>History and simulator:</strong> a backtest of past seasons, and a simulator that plays out each game 10,000 times.</li>
+  <li><strong>Fantasy:</strong> start and sit suggestions built from the same matchup and weather model.</li>
+  <li><strong>Automation:</strong> scheduled jobs grade last week and post the new slate every Tuesday, update weather picks on Fridays, and log line movement.</li>
+</ul>
+
+<h2 id="status">Where it stands</h2>
+<ul>
+  <li><strong>Working:</strong> the dataset, the baseline model, the weather test, the app and its weekly jobs.</li>
+  <li><strong>Next:</strong> timestamped line history to test early-week timing, injury data beyond quarterbacks, and more bots. Hockey may come later.</li>
+</ul>
+
+<h2 id="lessons">Lessons</h2>
+<ul>
+  <li><strong>Only use what you'd have known at the time.</strong> Swapping measured wind for forecast wind is the difference between a real test and a fake one.</li>
+  <li><strong>Hold data out.</strong> Every claim here is checked on seasons the model wasn't built on.</li>
+  <li><strong>Report the boring result.</strong> "Matches the market but doesn't beat it" is useful, and it shows where to look next.</li>
+</ul>
+
+<p class="note">Gridiron Edge is a stats and modelling project. It uses simulated picks only and never places real bets. I set the questions, design the tests and judge the results. Much of the code is written with an AI coding assistant (Claude Code) working under my direction.</p>
+
+<p class="skills"><strong>Skills shown:</strong> Python, pandas, DuckDB, scikit-learn, working with public datasets and APIs, statistical testing (confidence ranges, held-out data, look-ahead bias, multiple comparisons), scheduled automation, dashboard design.</p>
+
+<a class="back" href="../projects.html">← All projects &amp; research</a>
+</article>
+</main>
+
+<footer class="band foot">
+  <div class="wrap"><span>Miller Hoeksema</span><span><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a> · <a href="https://github.com/mhokie30">GitHub</a></span></div>
+</footer>
+</body>
+</html>
