@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defending a small office network, one layer at a time</title>
+<meta name="description" content="Five defensive security labs on one small office network: TLS, Nessus vulnerability scanning, pfSense and host firewalls, Snort IDS/IPS and an OpenVPN tunnel, by Miller Hoeksema.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="../">Miller Hoeksema</a>
+  <nav><a href="../#writeups">Write-ups</a><a href="../projects.html">Projects &amp; research</a><a href="../experience.html">Experience</a><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a><a href="https://github.com/mhokie30">GitHub</a></nav>
+</header>
+
+<section class="band" style="padding-bottom:20px">
+  <article>
+    <p class="kicker">Lab series · Defensive security tools</p>
+    <h1>Defending a small office network, one layer at a time</h1>
+    <p class="meta" style="margin-top:14px">Five individual labs on the same network</p>
+    <div class="verdict">
+      <ul>
+        <li>One small office network, attacked and defended five ways: <strong>TLS</strong>, <strong>vulnerability scanning</strong>, <strong>firewalls</strong>, an <strong>IDS/IPS</strong> and a <strong>VPN</strong>.</li>
+        <li>Twice I captured a login in plain text with Wireshark (HTTP, then Telnet), and then made it unreadable (HTTPS, then an OpenVPN tunnel).</li>
+        <li>I turned Snort into an intrusion <em>prevention</em> system with a custom SYN flood rule, and it blocked my own flood attack at the firewall.</li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#network">The network</a><a href="#tls">1. TLS</a><a href="#nessus">2. Scanning</a><a href="#firewall">3. Firewalls</a><a href="#snort">4. IDS/IPS</a><a href="#vpn">5. VPN</a><a href="#lessons">Lessons</a>
+</nav>
+
+<main class="band" style="padding-top:8px">
+<article>
+
+<h2 id="network">The network</h2>
+<p>Every lab used the same layout: an inside LAN, a DMZ for public servers, and a Kali box on the "internet" side, all separated by pfSense.</p>
+<figure class="diagram" aria-label="Network diagram: pfSense in the middle connects the outside network with a Kali attacker, the inside LAN with an Ubuntu desktop, and the DMZ with a LAMP web server and a Windows server">
+  <svg viewBox="0 0 760 270" aria-hidden="true">
+    <rect class="bx" x="10" y="100" width="170" height="70" rx="8"/>
+    <text class="z" x="26" y="122">Outside</text>
+    <text class="t" x="26" y="152">Kali</text>
+    <line class="ln" x1="180" y1="135" x2="290" y2="135"/>
+    <rect class="bx" x="290" y="95" width="170" height="80" rx="8"/>
+    <text class="t" x="375" y="128" text-anchor="middle">pfSense</text>
+    <text class="s" x="375" y="150" text-anchor="middle">Firewall · Snort · OpenVPN</text>
+    <line class="ln" x1="460" y1="120" x2="540" y2="65"/>
+    <line class="ln" x1="460" y1="150" x2="540" y2="200"/>
+    <rect class="bx" x="540" y="10" width="210" height="100" rx="8"/>
+    <text class="z" x="556" y="32">Inside LAN</text>
+    <text class="t" x="556" y="62">Ubuntu desktop</text>
+    <text class="s" x="556" y="86">Where the admin works</text>
+    <rect class="bx" x="540" y="150" width="210" height="110" rx="8"/>
+    <text class="z" x="556" y="172">DMZ</text>
+    <text class="t" x="556" y="202">LAMP web server</text>
+    <text class="t" x="556" y="232">Windows Server</text>
+  </svg>
+  <p>No addresses shown.</p>
+</figure>
+
+<h2 id="tls">1. Putting the website on HTTPS</h2>
+<p>I redesigned the company's website on the DMZ web server. Then, from the inside desktop, I filtered Wireshark for HTTP POST requests and logged in. <strong>The username and password showed up in plain text</strong> in the form data.</p>
+<p>To fix it, I generated a self-signed X.509 certificate with a 2048-bit RSA key using <code>openssl</code>, pointed Apache's SSL site at it, enabled <code>mod_ssl</code> and <code>mod_headers</code>, and redirected all HTTP traffic to HTTPS. After a config syntax check and a restart, the same login in Wireshark was just a TLS handshake followed by encrypted application data.</p>
+<p>The browser still warned that the site wasn't secure. That's expected: a self-signed certificate doesn't chain up to a certificate authority the browser trusts. The encryption works, but nobody has vouched for the server's identity.</p>
+
+<h2 id="nessus">2. Scanning for vulnerabilities and fixing them</h2>
+<p>I installed <strong>Nessus Essentials</strong> on the inside desktop and ran a basic network scan of both DMZ servers. Then I fixed what it found and scanned again.</p>
+<table class="stack">
+  <thead><tr><th>Server</th><th>Finding</th><th>What I did</th></tr></thead>
+  <tbody>
+    <tr><td>Windows Server</td><td>Echo service exposed</td><td>Turned off TCP and UDP echo in the registry</td></tr>
+    <tr><td>Windows Server</td><td>Quote of the Day service exposed</td><td>Turned off TCP and UDP QOTD in the registry</td></tr>
+    <tr><td>Linux web server</td><td>Anonymous FTP allowed</td><td>Disabled anonymous logins in <code>vsftpd.conf</code></td></tr>
+    <tr><td>Linux web server</td><td>ICMP timestamp replies</td><td>Planned: block timestamp requests at the firewall</td></tr>
+  </tbody>
+</table>
+<p>The re-scan showed both Windows findings gone. It also surfaced what was left, like the chargen service, which needs the same registry fix. For the Linux server, my plan to finish the job was patching and automatic security updates, removing FTP, disabling root SSH login and weak SSH algorithms, turning on the host firewall, and hiding Apache's version banner.</p>
+
+<h2 id="firewall">3. Rebuilding the firewalls from a policy</h2>
+<p>I reset pfSense to a blank slate and rebuilt the rules from a written policy.</p>
+<ul>
+  <li><strong>Default deny, both directions.</strong> The LAN and DMZ start from block, and only listed traffic is allowed.</li>
+  <li><strong>Port forwards</strong> for HTTP and HTTPS from the outside to the DMZ web server, and nothing else.</li>
+  <li><strong>LAN egress allow-list:</strong> HTTP, HTTPS, ICMP, SSH and DNS over UDP.</li>
+  <li><strong>Host firewall on the web server</strong> with <code>ufw</code>: default deny in and out, then allow HTTP and HTTPS, and SSH only from the LAN.</li>
+</ul>
+<pre><code>sudo ufw default deny incoming
+sudo ufw default deny outgoing
+sudo ufw allow http
+sudo ufw allow https
+sudo ufw allow from &lt;LAN subnet&gt; to any port 22 proto tcp
+sudo ufw enable</code></pre>
+<p>The defense-in-depth moment: with the host firewall set to deny, Kali couldn't reach the website even though pfSense was forwarding it. Two independent layers, and either one can stop traffic. The server could still answer web requests with outbound traffic denied because <code>ufw</code> is stateful: replies to allowed connections go through, and only new outbound connections are blocked.</p>
+
+<h2 id="snort">4. Snort: from detection to prevention</h2>
+<p>I installed <strong>Snort</strong> on pfSense, pulled the Snort VRT, GPLv2 community and Emerging Threats Open rule sets, and turned on the Emerging Threats scan rules on the outside interface.</p>
+<ul>
+  <li><strong>Detection:</strong> a deliberately noisy all-ports SYN scan from Kali lit up the alerts with "ET SCAN" signatures.</li>
+  <li><strong>Tuning:</strong> treating Kali as an approved internal scanner, I added a suppression list so its scans stopped raising alerts.</li>
+  <li><strong>Prevention:</strong> I turned on "block offenders" by source address with a 15-minute block, and wrote a custom rule for SYN floods on port 80:</li>
+</ul>
+<pre><code>alert tcp any any -&gt; $HOME_NET 80 (msg:"Possible SYN flood"; flags:S;
+  detection_filter:track by_dst, count 100, seconds 5; sid:10000010;)</code></pre>
+<p>The rule matches packets with only the SYN flag set and fires once one destination gets 100 of them within 5 seconds. I flooded the web server with <code>hping3</code> from Kali. The "Possible SYN flood" alerts appeared, Kali's address landed on the blocked list, and the website timed out from Kali until I removed the block.</p>
+
+<h2 id="vpn">5. Replacing plain-text Telnet with an OpenVPN tunnel</h2>
+<p>First I forwarded Telnet through pfSense and logged in from Kali with Wireshark running. Following the TCP stream showed <strong>the login and password in plain text</strong>.</p>
+<p>Then I built a remote-access VPN on pfSense with the OpenVPN wizard: pfSense as its own certificate authority, a server certificate, a tunnel network for clients, and the DMZ as the reachable network. I added a VPN user with a user certificate, exported the client config, copied it to Kali with <code>scp</code>, and connected.</p>
+<ul>
+  <li>Kali got a <code>tun0</code> adapter in the tunnel range, and its routing table sent the DMZ subnet through the tunnel.</li>
+    <li>Wireshark on Kali's normal interface showed <strong>no readable Telnet traffic</strong>, only encrypted OpenVPN packets on UDP 1194.</li>
+</ul>
+<p>One trade-off: an IDS like Snort can't read traffic inside the tunnel. The fix is to inspect where the traffic comes out decrypted, or to use host-based detection on the servers.</p>
+
+<h2 id="lessons">Lessons</h2>
+<ul>
+  <li><strong>Seeing it is believing it.</strong> Watching my own password scroll by in Wireshark made the case for encryption better than any slide.</li>
+  <li><strong>Scan, fix, re-scan.</strong> A fix doesn't count until a second scan says it's gone, and the second scan usually finds the next thing.</li>
+  <li><strong>Start from deny.</strong> Writing the policy first and allowing only what's on it is cleaner than cleaning up someone else's rules.</li>
+  <li><strong>Every layer has a blind spot.</strong> The firewall can't see attacks inside allowed ports, the IDS can't see inside the VPN, so you need more than one.</li>
+</ul>
+
+<p class="skills"><strong>Skills shown:</strong> Wireshark, OpenSSL and X.509 certificates, Apache TLS configuration, Nessus, Windows registry hardening, pfSense firewall rules and NAT, ufw, Snort IDS/IPS and custom rules, OpenVPN and PKI, defense in depth.</p>
+
+<a class="back" href="../#writeups">← All write-ups</a>
+</article>
+</main>
+
+<footer class="band foot">
+  <div class="wrap"><span>Miller Hoeksema</span><span><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a> · <a href="https://github.com/mhokie30">GitHub</a></span></div>
+</footer>
+</body>
+</html>

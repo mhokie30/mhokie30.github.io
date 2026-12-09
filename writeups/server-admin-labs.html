@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standing up Windows and Linux servers</title>
+<meta name="description" content="Server administration labs: an IIS web server, a LAMP stack, an Active Directory domain with Group Policy, and recovering locked-out Windows and Linux accounts, by Miller Hoeksema.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="../">Miller Hoeksema</a>
+  <nav><a href="../#writeups">Write-ups</a><a href="../projects.html">Projects &amp; research</a><a href="../experience.html">Experience</a><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a><a href="https://github.com/mhokie30">GitHub</a></nav>
+</header>
+
+<section class="band" style="padding-bottom:20px">
+  <article>
+    <p class="kicker">Lab series · Server administration</p>
+    <h1>Standing up Windows and Linux servers</h1>
+    <p class="meta" style="margin-top:14px">Four individual labs in a virtual lab</p>
+    <div class="verdict">
+      <ul>
+        <li>I built the everyday servers a help desk supports: an <strong>IIS</strong> web server, a <strong>LAMP</strong> stack, and an <strong>Active Directory</strong> domain with a client joined and a Group Policy applied.</li>
+        <li>I got back into a locked Windows admin account and a Linux account with no password, using only console access.</li>
+        <li>The lesson from that last lab: whoever can touch the machine, or the hypervisor, owns it.</li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#iis">1. IIS</a><a href="#lamp">2. LAMP</a><a href="#ad">3. Active Directory</a><a href="#recovery">4. Password recovery</a><a href="#lessons">Lessons</a>
+</nav>
+
+<main class="band" style="padding-top:8px">
+<article>
+
+<h2 id="iis">1. An IIS web server on Windows Server 2022</h2>
+<p>I cloned a Windows Server 2022 VM, renamed it so it wouldn't clash with the original on the network, and installed the IIS 10 web server role. Then I published a site through an IIS application alias and browsed to it from another machine on the network to prove it was reachable, not just working locally.</p>
+<p>To get ready for HTTPS, I generated a certificate signing request (CSR) through the certificate snap-in in MMC. A CSR is what you send a certificate authority, so the server keeps its private key and the CA signs only the public half.</p>
+
+<h2 id="lamp">2. A LAMP stack on Ubuntu 22.04</h2>
+<p>On Ubuntu Server I installed the full Linux, Apache, MySQL and PHP stack and opened only the web ports in the host firewall.</p>
+<pre><code>sudo apt install apache2
+sudo ufw allow in "Apache Full"
+sudo apt install mysql-server
+sudo apt install php libapache2-mod-php php-mysql</code></pre>
+<p>I checked PHP with an <code>info.php</code> page, which prints the whole PHP configuration, and then replaced the default page with my own <code>index.php</code>. An info page like that is useful for testing but gives an attacker a map of the server, so it shouldn't stay on a live site.</p>
+
+<h2 id="ad">3. An Active Directory domain with Group Policy</h2>
+<p>I installed Active Directory Domain Services and promoted a Windows Server to domain controller for a new domain. Then I built a Windows 10 Pro client and joined it to the domain.</p>
+<ul>
+  <li><strong>DNS first.</strong> The client found the domain only after I pointed its DNS at the domain controller. Active Directory leans on DNS to find domain controllers, so this is the first thing to check when a join fails.</li>
+  <li><strong>A user and a policy.</strong> I created a domain user and a Group Policy Object that sets the desktop wallpaper, with loopback processing turned on so the user setting follows the computer it's linked to.</li>
+  <li><strong>Proof.</strong> I logged in on the client as the domain user and the policy's wallpaper showed up.</li>
+</ul>
+<table class="stack">
+  <thead><tr><th>Service</th><th>Port</th><th>What it does for the domain</th></tr></thead>
+  <tbody>
+    <tr><td>DNS</td><td>53</td><td>Lets clients find the domain controller</td></tr>
+    <tr><td>Kerberos</td><td>88</td><td>Signs users and computers in</td></tr>
+    <tr><td>LDAP</td><td>389</td><td>Directory lookups</td></tr>
+    <tr><td>LDAPS</td><td>636</td><td>Directory lookups over TLS</td></tr>
+  </tbody>
+</table>
+
+<h2 id="recovery">4. Getting back into locked accounts</h2>
+<p>This lab is the everyday "I forgot my admin password" call, and it doubles as a security lesson.</p>
+<ul>
+  <li><strong>Windows:</strong> I booted the server from the Hiren's Boot CD and used its NT password editor to reset the local administrator's password straight in the SAM file, the database where Windows keeps local account hashes. Windows wasn't running, so nothing stopped the change.</li>
+  <li><strong>Ubuntu:</strong> I interrupted boot at the GRUB menu and edited the kernel line to start a root shell instead of the normal system, then set a new password with <code>passwd</code>.</li>
+</ul>
+<pre><code>linux ... rw init=/bin/bash</code></pre>
+<p>Both took minutes and neither needed the old password. Anyone with console access, a boot disk or control of the hypervisor can do the same, which is why disk encryption, a BIOS and GRUB password, and locking down who can reach the console matter as much as strong passwords. The Windows side also shows why old NTLM-style hashes are a weak point once someone can read the SAM.</p>
+
+<h2 id="lessons">Lessons</h2>
+<ul>
+  <li><strong>Test from another machine.</strong> A site that loads on the server itself proves very little.</li>
+  <li><strong>When a domain join fails, check DNS.</strong></li>
+  <li><strong>Physical access beats passwords.</strong> Protect the console and the hypervisor, and encrypt disks.</li>
+  <li><strong>Clean up test pages.</strong> Tools like <code>info.php</code> are for setup, not production.</li>
+</ul>
+
+<p class="skills"><strong>Skills shown:</strong> Windows Server 2022, IIS 10, certificate signing requests, Ubuntu Server, Apache, MySQL, PHP, ufw, Active Directory Domain Services, DNS, Group Policy, domain joins, offline password recovery, GRUB.</p>
+
+<a class="back" href="../#writeups">← All write-ups</a>
+</article>
+</main>
+
+<footer class="band foot">
+  <div class="wrap"><span>Miller Hoeksema</span><span><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a> · <a href="https://github.com/mhokie30">GitHub</a></span></div>
+</footer>
+</body>
+</html>
