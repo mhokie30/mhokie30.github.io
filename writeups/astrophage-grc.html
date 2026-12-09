@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astrophage Inc.: building a GRC program for a satellite security consultancy</title>
+<meta name="description" content="A team governance, risk and compliance capstone for a fictional satellite cybersecurity consultancy: governance structure, NIST CSF 2.0 alignment, and a control-to-requirement crosswalk, by Miller Hoeksema.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="../">Miller Hoeksema</a>
+  <nav><a href="../#writeups">Write-ups</a><a href="../projects.html" aria-current="page">Projects &amp; research</a><a href="../experience.html">Experience</a><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a><a href="https://github.com/mhokie30">GitHub</a></nav>
+</header>
+
+<section class="band" style="padding-bottom:20px">
+  <article>
+    <p class="kicker">Team project · Governance, risk and compliance</p>
+    <h1>Astrophage Inc.: building a GRC program for a satellite security consultancy</h1>
+    <p class="meta" style="margin-top:14px">Team capstone for a fictional company, three deliverables · My parts: governance structure, framework alignment, roadmap, and the final control-to-requirement crosswalk</p>
+    <div class="verdict">
+      <ul>
+        <li>We built a full governance, risk and compliance (GRC) program for <strong>Astrophage Inc.</strong>, a fictional cybersecurity consultancy that serves commercial satellite operators and also holds defense subcontracts.</li>
+        <li>I designed the <strong>governance structure</strong> and aligned the program to <strong>NIST CSF 2.0</strong>, then wrote the final <strong>crosswalk</strong> that traces each of the 12 recommended controls to the risks, laws and contracts behind it, and to the evidence an auditor would ask for.</li>
+        <li>The crosswalk's most useful output was the reverse view: what was still <em>not</em> covered, including a requirement our earlier draft had missed entirely.</li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#company">The company</a><a href="#gov">Governance</a><a href="#framework">Frameworks</a><a href="#roadmap">Roadmap</a><a href="#crosswalk">The crosswalk</a><a href="#gaps">Gaps found</a><a href="#lessons">Lessons</a>
+</nav>
+
+<main class="band" style="padding-top:8px">
+<article>
+
+<h2 id="company">The company</h2>
+<p>Our team agreed on a realistic profile so every decision had real constraints behind it: about 150 staff, about $50M in revenue, a $1M annual IT budget, and a consultancy (not a satellite operator itself) that assesses and monitors its clients' satellite systems. Because it works under defense subcontracts, it handles Controlled Unclassified Information (CUI) and export-controlled (ITAR) technical data, which brings in a lot of compliance requirements.</p>
+<p>The project ran as three deliverables: a program foundation, a progress report with a risk register and vulnerability scan, and a final package with a board presentation.</p>
+
+<h2 id="gov">Governance structure</h2>
+<p>I laid out who owns cybersecurity, from the board down to the teams working with clients:</p>
+<ol>
+  <li><strong>Board and executive leadership:</strong> oversight and the company's security goals</li>
+  <li><strong>Cybersecurity and risk committee:</strong> oversees cyber risk for leadership</li>
+  <li><strong>CISO:</strong> owns the overall strategy</li>
+  <li><strong>Three teams under the CISO:</strong> Security Operations (monitoring and response), GRC and Compliance (risk assessments, policies, framework requirements), and Satellite Security (works directly with clients)</li>
+</ol>
+
+<h2 id="framework">Framework alignment</h2>
+<ul>
+  <li><strong>NIST Cybersecurity Framework 2.0</strong> as the foundation, organized by its six functions: Govern, Identify, Protect, Detect, Respond, Recover.</li>
+  <li><strong>NIST SP 800-53</strong> for specific control choices, and <strong>NIST SP 800-171</strong> because of the defense work.</li>
+  <li><strong>CIS Controls v8.1</strong> for concrete, testable safeguards.</li>
+  <li><strong>ISO/IEC 27001</strong> as a possible future certification, if clients start asking for it.</li>
+</ul>
+
+<h2 id="roadmap">Roadmap and future goals</h2>
+<table class="stack">
+  <thead><tr><th>Phase</th><th>Focus</th></tr></thead>
+  <tbody>
+    <tr><td>Year 1</td><td>Build the foundation: GRC, policies, risk management, NIST CSF alignment</td></tr>
+    <tr><td>Years 2–3</td><td>Expand client services: security assessments and monitoring</td></tr>
+    <tr><td>Years 3–5</td><td>Advanced security: 24/7 monitoring, incident response, satellite-specific threat intelligence</td></tr>
+  </tbody>
+</table>
+<p>The long-term idea I proposed was a <strong>Satellite Security Operations Center (SatSOC)</strong> watching ground infrastructure, customer networks, authentication events, satellite communications and command-system anomalies.</p>
+
+<h2 id="crosswalk">The control-to-requirement crosswalk</h2>
+<p>The final package recommended 12 controls, about $311,500 plus a 10% contingency. My job was to prove each one was worth it by tracing it six ways:</p>
+<ul>
+  <li>the <strong>risks</strong> from the team's risk register that it reduces</li>
+  <li>the <strong>NIST CSF 2.0</strong> outcome and <strong>CIS v8.1</strong> safeguards it meets</li>
+  <li>the <strong>requirement</strong> that makes it necessary: DFARS 252.204-7012 and NIST SP 800-171 for the defense work, ITAR for export-controlled data, state data-security and breach-notice law, and client contracts (like 72-hour incident notice)</li>
+  <li>the <strong>policy</strong> that governs it</li>
+  <li>the <strong>evidence</strong> that proves it's working</li>
+</ul>
+<p>The evidence column was the biggest upgrade over our earlier draft, which only said "this maps to that." A few examples:</p>
+<table class="stack">
+  <thead><tr><th>Control</th><th>Evidence an auditor would see</th></tr></thead>
+  <tbody>
+    <tr><td>Phishing-resistant MFA (FIDO2 keys)</td><td>Identity report showing 100% FIDO2 enrollment, with push and SMS methods turned off</td></tr>
+    <tr><td>Isolated enclave for CUI and ITAR data</td><td>Provider's FedRAMP Moderate authorization, FIPS 140 validation, enclave access list matching the cleared roster</td></tr>
+    <tr><td>Immutable backups</td><td>Quarterly restore test with the time it took</td></tr>
+    <tr><td>Incident response plan and tabletop</td><td>Approved plan, tabletop after-action report, and the DoD certificate needed to file an incident report at all</td></tr>
+  </tbody>
+</table>
+
+<h2 id="gaps">Gaps the crosswalk found</h2>
+<ul>
+  <li><strong>A missed requirement.</strong> Our earlier draft left out the DFARS 7019/7020 requirement to post a NIST 800-171 self-assessment score to the DoD's SPRS system. The final package added it.</li>
+  <li><strong>Partial 800-171 coverage, stated honestly.</strong> The 12 controls directly addressed 25 of the 110 requirements; the system security plan and plan of action documented the rest. We didn't claim compliance we didn't have.</li>
+  <li><strong>Physical security had no control behind it.</strong> Printed export-controlled drawings and unlocked cabinets weren't covered by anything. The fix cost nothing: locked storage and escorts written into the data-handling policy.</li>
+  <li><strong>Cloud scope.</strong> The FedRAMP-equivalent cloud requirement was met only inside the enclave, so CUI could never go into the commercial cloud. That went into the risk acceptance memo for the CEO.</li>
+  <li><strong>Order matters.</strong> Binding cyber insurance after the MFA rollout gets better terms, which changed the roadmap's sequence.</li>
+</ul>
+
+<h2 id="lessons">Lessons</h2>
+<ul>
+  <li><strong>Compliance is a mapping problem.</strong> The same control usually satisfies several requirements, and laying them side by side is how you find the ones nothing satisfies.</li>
+  <li><strong>"How would you prove it?" is the right question.</strong> A control without evidence is a promise, not a control.</li>
+  <li><strong>Write for the next person.</strong> I wrote my section so a teammate could pick it up and reuse it in the final report without asking me what anything meant.</li>
+</ul>
+
+<p class="note">Astrophage Inc. is a fictional company created for a class project. Teammates' names are left out.</p>
+
+<p class="skills"><strong>Skills shown:</strong> GRC program design, NIST CSF 2.0, NIST SP 800-171 and DFARS, CIS Controls v8.1, control mapping and audit evidence, risk-based budgeting, writing for executives.</p>
+
+<a class="back" href="../projects.html">← All projects &amp; research</a>
+</article>
+</main>
+
+<footer class="band foot">
+  <div class="wrap"><span>Miller Hoeksema</span><span><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a> · <a href="https://github.com/mhokie30">GitHub</a></span></div>
+</footer>
+</body>
+</html>

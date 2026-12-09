@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miller Hoeksema · Projects &amp; research</title>
+<meta name="description" content="Team security projects and research paper reviews by Miller Hoeksema: post-quantum lattice cryptography, AI and phishing, IoT network hardening, and a GRC program.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="name" href="./">Miller Hoeksema</a>
+  <nav><a href="./#writeups">Write-ups</a><a href="projects.html" aria-current="page">Projects &amp; research</a><a href="experience.html">Experience</a><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a><a href="https://github.com/mhokie30">GitHub</a></nav>
+</header>
+
+<section class="band pagehead">
+  <div class="wrap">
+    <h1>Projects &amp; research</h1>
+    <p class="lede">Team projects where I owned a piece of the work, and research papers my groups chose, read and presented. Each one says what my part was.</p>
+  </div>
+</section>
+
+<main class="band">
+  <div class="wrap">
+    <div class="group">
+      <h2 style="margin-top:0">Paper reviews</h2>
+      <div class="list">
+        <a class="item" href="writeups/pqc-lattices.html">
+          <div>
+            <p class="kicker">My favorite</p>
+            <h3>Post-quantum cryptography, and why I ended up liking lattices</h3>
+            <p>Bernstein and Lange's <em>Nature</em> paper on what quantum computers break and what replaces it. I presented the lattice sections: NTRU encryption, lattice signatures, and the authors' own doubts, which NIST's 2024 standards later answered.</p>
+            <ul class="tags"><li>Post-quantum</li><li>Lattices</li><li>NTRU</li><li>Digital signatures</li><li>Side channels</li></ul>
+          </div>
+          <span class="go">Read it →</span>
+        </a>
+        <a class="item" href="writeups/llm-phishing-review.html">
+          <div>
+            <h3>AI on both sides of phishing: what 36 studies actually show</h3>
+            <p>A 2026 systematic review of large language models in phishing attacks and detection. I presented the statistics behind it: when the studies came out, what data they tested on, and why their accuracy numbers are hard to compare.</p>
+            <ul class="tags"><li>Phishing</li><li>LLMs</li><li>Systematic review</li><li>Detection</li></ul>
+          </div>
+          <span class="go">Read it →</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Team projects</h2>
+      <div class="list">
+        <a class="item" href="writeups/iot-router-hardening.html">
+          <div>
+            <h3>Hardening an IoT lab network before the camera joins</h3>
+            <p>A hands-on IoT security project with an IEEE-style test plan. I hardened the router and isolated a smart camera on its own network, working around a switch that couldn't do VLANs.</p>
+            <ul class="tags"><li>IoT</li><li>Router hardening</li><li>Network segmentation</li><li>Test planning</li></ul>
+          </div>
+          <span class="go">Read it →</span>
+        </a>
+        <a class="item" href="writeups/astrophage-grc.html">
+          <div>
+            <h3>Astrophage Inc.: building a GRC program for a satellite security consultancy</h3>
+            <p>A governance, risk and compliance capstone for a fictional company with defense contracts. I designed the governance structure, aligned it to NIST CSF 2.0, and wrote the control-to-requirement crosswalk.</p>
+            <ul class="tags"><li>GRC</li><li>NIST CSF 2.0</li><li>NIST 800-171</li><li>CIS Controls</li><li>Compliance</li></ul>
+          </div>
+          <span class="go">Read it →</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="band foot">
+  <div class="wrap"><span>Miller Hoeksema</span><span><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a> · <a href="https://github.com/mhokie30">GitHub</a></span></div>
+</footer>
+</body>
+</html>

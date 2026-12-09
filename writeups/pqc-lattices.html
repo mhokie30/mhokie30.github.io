@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper review: Post-quantum cryptography and the case for lattices</title>
+<meta name="description" content="A review of Bernstein and Lange's Nature paper on post-quantum cryptography, focused on lattice-based encryption (NTRU) and lattice-based signatures, by Miller Hoeksema.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="../">Miller Hoeksema</a>
+  <nav><a href="../#writeups">Write-ups</a><a href="../projects.html" aria-current="page">Projects &amp; research</a><a href="../experience.html">Experience</a><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a><a href="https://github.com/mhokie30">GitHub</a></nav>
+</header>
+
+<section class="band" style="padding-bottom:20px">
+  <article>
+    <p class="kicker">Paper review · my favorite</p>
+    <h1>Post-quantum cryptography, and why I ended up liking lattices</h1>
+    <p class="meta" style="margin-top:14px">Group paper presentation · I presented the lattice sections (encryption and signatures)</p>
+    <div class="verdict">
+      <ul>
+        <li>The paper: <strong>Daniel J. Bernstein and Tanja Lange, "Post-quantum cryptography," <em>Nature</em> 549, 188–194 (2017).</strong> It explains why large quantum computers would break the public-key crypto the internet runs on, and surveys the families of replacements.</li>
+        <li>My part was <strong>lattice-based encryption and lattice-based signatures</strong>: how they work, why they're hard to attack, and what the authors were still worried about.</li>
+        <li>The short version: lattices give small keys and fast operations, but in 2017 the authors said "much more research is required." Seven years later, NIST picked lattice schemes for two of its first three post-quantum standards.</li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#why">Why it matters</a><a href="#lattice">What a lattice is</a><a href="#dims">Why dimensions matter</a><a href="#ntru">NTRU</a><a href="#cracks">The worries</a><a href="#sigs">Signatures</a><a href="#since">What happened since</a><a href="#take">My take</a>
+</nav>
+
+<main class="band" style="padding-top:8px">
+<article>
+
+<h2 id="why">Why this paper matters</h2>
+<p>Almost every secure connection uses two kinds of crypto: symmetric ciphers like AES for the bulk of the data, and public-key systems like RSA and elliptic curves to agree on keys and sign things. The paper's point is that these two react very differently to quantum computers:</p>
+<table class="stack">
+  <thead><tr><th>Type</th><th>Examples</th><th>Against a large quantum computer</th></tr></thead>
+  <tbody>
+    <tr><td>Symmetric</td><td>AES, SHA-256</td><td>Weakened by Grover's algorithm; fixed with bigger keys (AES-256)</td></tr>
+    <tr><td>Public-key</td><td>RSA, ECC, Diffie-Hellman</td><td class="ok">Broken outright by Shor's algorithm</td></tr>
+  </tbody>
+</table>
+<p>The urgency comes from "harvest now, decrypt later": traffic recorded today can be decrypted once the hardware exists. So the replacements have to be deployed before the threat is real. The paper walks through four families of replacements: code-based, lattice-based, multivariate and hash-based. My sections were the lattice ones.</p>
+
+<h2 id="lattice">What a lattice is</h2>
+<p>A lattice is a grid of points that repeats forever. You can describe the same grid with different sets of arrows (basis vectors):</p>
+<ul>
+  <li><strong>The secret key</strong> is a set of short, neat arrows.</li>
+  <li><strong>The public key</strong> is a set of long, messy arrows that generate exactly the same points.</li>
+</ul>
+<p>To encrypt, you pick a grid point and nudge it a little off the grid with random noise. With the short arrows, the owner snaps straight back to the right point. With only the long arrows, an attacker has to solve a "closest point" problem, and lands on the wrong one.</p>
+
+<h2 id="dims">Why more dimensions make it hard</h2>
+<p>In two dimensions you could eyeball the nearest point. The trick is that real lattices have hundreds or thousands of dimensions. For my slides I used a simple brute-force count: checking every nearby point means about 3<sup>n</sup> candidates in n dimensions.</p>
+<table class="stack">
+  <thead><tr><th>Dimensions</th><th>Nearby points to check</th></tr></thead>
+  <tbody>
+    <tr><td>2</td><td>9</td></tr>
+    <tr><td>3</td><td>27</td></tr>
+    <tr><td>168</td><td>about 10<sup>80</sup>, more than the atoms in the observable universe</td></tr>
+    <tr><td>1,486 (NTRU at p = 743)</td><td>about 10<sup>709</sup></td></tr>
+  </tbody>
+</table>
+<p>Real attackers use much smarter algorithms than brute force, and the paper notes those keep improving. But they still blow up with the dimension, which is the whole basis of the security.</p>
+
+<h2 id="ntru">NTRU: lattice encryption</h2>
+<p>NTRU was introduced by Hoffstein, Pipher and Silverman in the 1990s and, as the paper says, is still unbroken. The version the paper describes works on polynomials:</p>
+<ol>
+  <li><strong>Public key:</strong> a polynomial with 743 coefficients, each modulo 2048. Anyone can use it to lock a message for you.</li>
+  <li><strong>Lock:</strong> the sender multiplies in small random polynomials (coefficients like −1, 0 and 1) and adds noise, so the ciphertext lands <em>near</em> a lattice point but not on it.</li>
+  <li><strong>Unlock:</strong> only the holder of the short secret vector can strip the noise back out.</li>
+</ol>
+<p>The selling point is size. 743 coefficients of 11 bits each is roughly a kilobyte of public key, compared with around a megabyte for the McEliece code-based system the paper covers just before it.</p>
+
+<h2 id="cracks">The two worries</h2>
+<p>This is the part I found most interesting, because the authors don't oversell their own field.</p>
+<ul>
+  <li><strong>Too much structure.</strong> NTRU's math works modulo x<sup>p</sup> − 1, which "wraps around" perfectly, like a clock. Extensions of Shor's algorithm had recently broken some other lattice systems by exploiting exactly that kind of neat cyclic structure. Nobody had used it against NTRU, but the authors suggest switching to x<sup>p</sup> − x − 1 (the "NTRU Prime" idea) so the wrap-around comes back slightly twisted and the pattern is gone.</li>
+  <li><strong>Better general attacks.</strong> Sieving attacks that work on any lattice had been getting faster, which means security margins have to be chosen with room to spare.</li>
+</ul>
+
+<h2 id="sigs">Lattice signatures</h2>
+<p>A digital signature proves who sent something: anyone can check it, only the key holder can make it. The paper points to Lyubashevsky's 2012 scheme as the most promising lattice approach, and BLISS as a faster follow-up:</p>
+<ul>
+  <li><strong>Sign:</strong> mix the secret key with fresh randomness and a hash of the message.</li>
+  <li><strong>Keep a poker face:</strong> if a signature's shape could leak something about the secret, throw it away and try again (rejection sampling). Over many signatures, the output reveals nothing.</li>
+  <li><strong>Verify:</strong> a quick check that the math lines up, without ever seeing the secret.</li>
+  <li><strong>Speed:</strong> BLISS signs in under half a millisecond and verifies about ten times faster, with keys and signatures of a few kilobits.</li>
+</ul>
+<p>The catch is implementation. In 2016, researchers recovered BLISS keys with a cache side-channel attack ("Flush, Gauss, and Reload"), by watching how the computer behaved while it signed. The math held up; the code leaked.</p>
+
+<h2 id="since">What happened since 2017</h2>
+<p>The paper was written as NIST's post-quantum competition was starting. In August 2024 NIST published its first three post-quantum standards, and lattices took two of them:</p>
+<table class="stack">
+  <thead><tr><th>Standard</th><th>Use</th><th>Family</th></tr></thead>
+  <tbody>
+    <tr><td>ML-KEM (FIPS 203, from Kyber)</td><td>Key exchange / encryption</td><td class="ok">Lattice</td></tr>
+    <tr><td>ML-DSA (FIPS 204, from Dilithium)</td><td>Signatures</td><td class="ok">Lattice</td></tr>
+    <tr><td>SLH-DSA (FIPS 205, from SPHINCS+)</td><td>Signatures</td><td>Hash-based</td></tr>
+  </tbody>
+</table>
+<p>Both lattice winners build on the same ideas in this paper, including rejection sampling for signatures.</p>
+
+<h2 id="take">My take</h2>
+<ul>
+  <li><strong>It's honest about trade-offs.</strong> The best-studied systems are big or slow, and the small, fast ones are newer and less proven. The paper says so plainly instead of picking a winner.</li>
+  <li><strong>Implementation is the real battleground.</strong> The BLISS attack didn't break the math. It's the same lesson as most of my labs: the weak point is usually how something is built and run.</li>
+  <li><strong>Explaining it simply was the hard part.</strong> My audience was new to the topic, so I leaned on pictures: a grid with a hidden dot, an animation counting up from 2D to over a thousand dimensions, and the "poker face" idea for signatures.</li>
+</ul>
+
+<div class="cite">
+  <p><strong>Paper:</strong> D. J. Bernstein and T. Lange, "Post-quantum cryptography," <em>Nature</em>, vol. 549, no. 7671, pp. 188–194, 2017.</p>
+  <p><a href="https://eprint.iacr.org/2017/314">Free author preprint on IACR ePrint</a> (titled "Post-quantum cryptography: dealing with the fallout of physics success").</p>
+</div>
+
+<p class="skills"><strong>Skills shown:</strong> reading and summarizing primary research, public-key cryptography, post-quantum algorithms (NTRU, lattice signatures), side-channel awareness, explaining technical topics to a non-specialist audience.</p>
+
+<a class="back" href="../projects.html">← All projects &amp; research</a>
+</article>
+</main>
+
+<footer class="band foot">
+  <div class="wrap"><span>Miller Hoeksema</span><span><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a> · <a href="https://github.com/mhokie30">GitHub</a></span></div>
+</footer>
+</body>
+</html>

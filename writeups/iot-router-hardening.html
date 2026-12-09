@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardening an IoT lab network before the camera joins</title>
+<meta name="description" content="A team IoT security project: hardening an ASUS router, isolating a smart camera on its own network, and working around an unmanaged switch, by Miller Hoeksema.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="../">Miller Hoeksema</a>
+  <nav><a href="../#writeups">Write-ups</a><a href="../projects.html" aria-current="page">Projects &amp; research</a><a href="../experience.html">Experience</a><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a><a href="https://github.com/mhokie30">GitHub</a></nav>
+</header>
+
+<section class="band" style="padding-bottom:20px">
+  <article>
+    <p class="kicker">Team project · IoT security</p>
+    <h1>Hardening an IoT lab network before the camera joins</h1>
+    <p class="meta" style="margin-top:14px">Team project with an IEEE-style test plan · My part: the router</p>
+    <div class="verdict">
+      <ul>
+        <li>Our team had to secure a small IoT lab for real, not just on paper: a consumer router, an unmanaged switch, a Raspberry Pi 400, a Kali test VM and a Wyze Cam V3.</li>
+        <li>I hardened the <strong>ASUS RT-AC68U router</strong>: six security changes, from HTTPS-only admin to turning off WPS and UPnP.</li>
+        <li>Because the switch couldn't do VLANs, I used the router's <strong>guest network with intranet access disabled</strong> to give the camera internet access but no path to anything else in the lab.</li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#lab">The lab</a><a href="#baseline">What we started with</a><a href="#changes">What I changed</a><a href="#isolate">Isolating the camera</a><a href="#status">Where it stood</a><a href="#lessons">Lessons</a>
+</nav>
+
+<main class="band" style="padding-top:8px">
+<article>
+
+<h2 id="lab">The lab</h2>
+<p>The project ran in phases. Each phase produced an IEEE-format report and a presentation, and each teammate owned a device. The goal for this phase was to harden the network first, so the camera would join a network that was already locked down.</p>
+<table class="stack">
+  <thead><tr><th>Device</th><th>Role</th></tr></thead>
+  <tbody>
+    <tr><td>ASUS RT-AC68U</td><td>Router, firewall and Wi-Fi (my device)</td></tr>
+    <tr><td>Linksys SD2008</td><td>Unmanaged gigabit switch</td></tr>
+    <tr><td>Raspberry Pi 400</td><td>Linux host on the lab network</td></tr>
+    <tr><td>Kali Linux VM</td><td>Test machine for checking our changes</td></tr>
+    <tr><td>Wyze Cam V3</td><td>The IoT device being protected (2.4 GHz only)</td></tr>
+  </tbody>
+</table>
+
+<figure class="diagram" aria-label="Network diagram: the router splits the lab into a main LAN with the laptop, switch, Pi and test VM, and a separate guest Wi-Fi for the camera that can reach the internet but not the LAN">
+  <svg viewBox="0 0 760 300" aria-hidden="true">
+    <rect class="bx" x="300" y="10" width="160" height="44" rx="8"/>
+    <text class="t" x="380" y="38" text-anchor="middle">Internet</text>
+    <line class="ln" x1="380" y1="54" x2="380" y2="84"/>
+    <rect class="bx" x="230" y="84" width="300" height="62" rx="8"/>
+    <text class="t" x="380" y="110" text-anchor="middle">ASUS router</text>
+    <text class="s" x="380" y="131" text-anchor="middle">Firewall on · HTTPS admin · WPS and UPnP off</text>
+    <line class="ln" x1="300" y1="146" x2="200" y2="186"/>
+    <line class="ln" x1="460" y1="146" x2="600" y2="186"/>
+    <rect class="bx" x="10" y="186" width="430" height="104" rx="8"/>
+    <text class="z" x="26" y="208">Main LAN</text>
+    <text class="s" x="26" y="236">Laptop · switch · Pi 400 · test VM</text>
+    <text class="s" x="26" y="262">Unmanaged switch: no VLANs, so the router</text>
+    <text class="s" x="26" y="280">does the separating</text>
+    <rect class="bx" x="510" y="186" width="240" height="104" rx="8"/>
+    <text class="z" x="526" y="208">Guest Wi-Fi (2.4 GHz)</text>
+    <text class="t" x="526" y="240">Wyze Cam V3</text>
+    <text class="s" x="526" y="264">Internet only,</text>
+    <text class="s" x="526" y="280">no access to the LAN</text>
+    <line class="ln" x1="446" y1="238" x2="504" y2="238" stroke-dasharray="6 6"/>
+    <text class="z" x="475" y="230" text-anchor="middle">✕</text>
+  </svg>
+  <p>One router, two networks. No addresses shown.</p>
+</figure>
+
+<h2 id="baseline">What we started with</h2>
+<p>Before changing anything, I recorded the router's baseline from its admin page:</p>
+<ul>
+  <li><strong>Admin page over plain HTTP.</strong> The browser flagged it "Not Secure," so the admin login crossed the network unencrypted.</li>
+  <li><strong>WPS turned on</strong>, with its PIN shown right on the status page. WPS PINs can be brute-forced to get onto the Wi-Fi.</li>
+  <li><strong>End-of-life hardware.</strong> The firmware was on the latest release, but ASUS no longer supports this model, so it won't get future security fixes.</li>
+</ul>
+
+<h2 id="changes">What I changed</h2>
+<table class="stack">
+  <thead><tr><th>Change</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>New admin login name and a strong, unique password</td><td>Default "admin" usernames are the first thing attackers try</td></tr>
+    <tr><td>HTTPS-only admin page</td><td>Login details are encrypted on the network</td></tr>
+    <tr><td>Remote admin, AiCloud and remote app access off</td><td>Nothing on the internet can reach the admin interface</td></tr>
+    <tr><td>WPS and UPnP off</td><td>No PIN attacks, and devices like the camera can't open ports on their own</td></tr>
+    <tr><td>Telnet off, SSH off or LAN-only</td><td>Fewer ways in</td></tr>
+    <tr><td>Firewall with DoS protection, WAN ping off, intrusion prevention and malicious-site blocking on</td><td>Blocks unsolicited traffic and known-bad destinations</td></tr>
+  </tbody>
+</table>
+<p>I took before-and-after screenshots of every settings page as evidence for the report, and backed up the hardened configuration.</p>
+
+<h2 id="isolate">Isolating the camera</h2>
+<p>The usual answer for an IoT device is its own VLAN. Our switch was unmanaged, so it had no VLANs to give, and the router's stock firmware doesn't offer real VLAN setup either. Instead I used the router's guest network, and wrote the substitution into our test plan:</p>
+<ul>
+  <li><strong>Band:</strong> 2.4 GHz, since the Wyze Cam V3 has no 5 GHz radio</li>
+  <li><strong>Security:</strong> WPA2-Personal with AES and its own password</li>
+  <li><strong>Access Intranet: disabled.</strong> This is the setting that does the isolation: the camera can reach its cloud service, but not the Pi, the VM or the router's admin page.</li>
+  <li><strong>Check:</strong> a phone joined to the guest network could not open the router page or reach the Pi.</li>
+</ul>
+<p>The unmanaged switch also meant no port mirroring, so traffic capture for the camera tests had to be planned another way.</p>
+
+<h2 id="status">Where it stood at the end of the phase</h2>
+<ul>
+  <li><strong>Four of five devices hardened:</strong> router, switch (physical controls only), test VM and Pi.</li>
+  <li><strong>The camera network was built and waiting</strong>, with the camera itself scheduled for the next phase.</li>
+  <li>Teammates handled their own devices: key-only SSH, a firewall and fail2ban on the Pi; a fully updated, firewalled test VM; and labeled, approved-only ports on the switch.</li>
+</ul>
+
+<h2 id="lessons">Lessons</h2>
+<ul>
+  <li><strong>Harden what you're given, and document the gap.</strong> The right long-term fix is a supported router and a managed switch. Until then, the guest network got us most of the isolation a VLAN would.</li>
+  <li><strong>Defaults are the vulnerability.</strong> Nothing here needed an exploit: HTTP admin, WPS and UPnP were all just factory settings.</li>
+  <li><strong>Evidence as you go.</strong> Screenshots before and after each change made the report easy to write and the results easy to check.</li>
+</ul>
+
+<p class="skills"><strong>Skills shown:</strong> router and Wi-Fi hardening, network segmentation without VLANs, IoT security, test planning (IEEE format), documenting baseline and evidence.</p>
+
+<a class="back" href="../projects.html">← All projects &amp; research</a>
+</article>
+</main>
+
+<footer class="band foot">
+  <div class="wrap"><span>Miller Hoeksema</span><span><a href="https://www.linkedin.com/in/miller-hoeksema-029815231/">LinkedIn</a> · <a href="https://github.com/mhokie30">GitHub</a></span></div>
+</footer>
+</body>
+</html>
